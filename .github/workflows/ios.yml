@@ -63,6 +63,22 @@ jobs:
             done
           fi
 
+          # ldid 只签二进制，不生成资源清单；缺 _CodeSignature/CodeResources
+          # 时 TrollStore 会判定为“未签名”而拒绝安装。
+          mkdir -p "$APP/_CodeSignature"
+          cat > "$APP/_CodeSignature/CodeResources" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>files</key>
+              <dict/>
+              <key>files2</key>
+              <dict/>
+          </dict>
+          </plist>
+          PLIST
+
           rm -rf Payload PangleTest.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
