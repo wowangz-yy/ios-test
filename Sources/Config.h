@@ -1,16 +1,16 @@
 //
 //  Config.h
-//  当前使用自己在 Pangle 后台创建的 iOS 应用 / 广告位。
-//  appID 8949709，插屏位 983984981，激励位 983984982。
-//  注意：appID 需与 Pangle 后台登记的 Bundle ID 一致，
-//        否则服务端返回 40060 appid verification failed。
+//  使用 Pangle 官方测试 App ID / 测试广告位（Test Mode）。
+//  官方文档：https://www.pangleglobal.com/zh/integration/How-to-Test-Pangle-Ads-with-Ad-ID
+//  App ID 8025677，两端通用，无地域限制，无需在自有账号下创建广告位。
+//  上线前务必替换回自己的 appID / slotID。
 //
 
 #ifndef Config_h
 #define Config_h
 
-#define PAG_APP_ID           @"8949709"
-#define PAG_SLOT_ID          @"983984981"   // 插屏
-#define PAG_SLOT_ID_REWARDED @"983984982"   // 激励视频（当前界面未使用）
+#define PAG_APP_ID           @"8025677"
+#define PAG_SLOT_ID          @"980088186"   // 插屏：Server Bidding 竖版
+#define PAG_SLOT_ID_REWARDED @"980088190"   // 激励视频：Server Bidding 竖版
 
 #endif /* Config_h */
