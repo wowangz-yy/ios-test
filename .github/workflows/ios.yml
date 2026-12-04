@@ -47,11 +47,32 @@ jobs:
           APP="build/Build/Products/Release-iphoneos/PangleTest.app"
           test -d "$APP" || { echo "build output not found"; exit 1; }
 
+          # 没有 entitlements 的裸签名会被 iOS 按最小权限沙盒处理，
+          # 表现为所有出站网络请求 -1009 (Denied over Wi-Fi interface)。
+          cat > /tmp/ent.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>application-identifier</key>
+              <string>com.wangzhen.pangletest</string>
+              <key>com.apple.developer.team-identifier</key>
+              <string>TROLLTROLL</string>
+              <key>get-task-allow</key>
+              <true/>
+              <key>platform-application</key>
+              <true/>
+              <key>com.apple.private.security.no-sandbox</key>
+              <true/>
+          </dict>
+          </plist>
+          PLIST
+
           sign() {
             if command -v ldid >/dev/null 2>&1; then
-              ldid -S "$1"
+              ldid -S/tmp/ent.plist "$1"
             else
-              codesign -f -s - "$1"
+              codesign -f -s - --entitlements /tmp/ent.plist "$1"
             fi
           }
 
