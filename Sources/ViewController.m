@@ -8,6 +8,7 @@
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UIButton *loadButton;
 @property (nonatomic, strong) UIButton *rewardButton;
+@property (nonatomic, strong) UIButton *networkButton;
 @property (nonatomic, strong) PAGLInterstitialAd *interstitialAd;
 @property (nonatomic, strong) PAGRewardedAd *rewardedAd;
 
@@ -43,6 +44,12 @@
     [self.rewardButton addTarget:self action:@selector(onLoadRewarded:)
                 forControlEvents:UIControlEventTouchUpInside];
 
+    self.networkButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.networkButton setTitle:@"Test Network (Google)" forState:UIControlStateNormal];
+    self.networkButton.titleLabel.font = [UIFont boldSystemFontOfSize:17];
+    [self.networkButton addTarget:self action:@selector(onTestNetwork:)
+                 forControlEvents:UIControlEventTouchUpInside];
+
     self.statusLabel = [[UILabel alloc] init];
     self.statusLabel.text = @"idle";
     self.statusLabel.numberOfLines = 0;
@@ -52,6 +59,7 @@
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[title, info,
                                                                         self.loadButton,
                                                                         self.rewardButton,
+                                                                        self.networkButton,
                                                                         self.statusLabel]];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 18;
@@ -121,6 +129,46 @@
             [ad presentFromRootViewController:weakSelf];
         });
     }];
+}
+
+- (void)onTestNetwork:(UIButton *)sender {
+    sender.enabled = NO;
+    [self setStatus:@"network test: connecting google / pangle ..."];
+
+    __weak typeof(self) weakSelf = self;
+    dispatch_group_t group = dispatch_group_create();
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+
+    void (^check)(NSString *, NSString *) = ^(NSString *label, NSString *urlString) {
+        dispatch_group_enter(group);
+        NSURL *url = [NSURL URLWithString:urlString];
+        NSURLRequest *req = [NSURLRequest requestWithURL:url
+                                             cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                         timeoutInterval:10];
+        [[[NSURLSession sharedSession] dataTaskWithRequest:req
+                                        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+            NSString *line;
+            if (error != nil) {
+                line = [NSString stringWithFormat:@"%@: FAIL %ld / %@",
+                        label, (long)error.code, error.localizedDescription];
+            } else {
+                NSInteger code = [(NSHTTPURLResponse *)response statusCode];
+                line = [NSString stringWithFormat:@"%@: OK HTTP %ld (%lu B)",
+                        label, (long)code, (unsigned long)data.length];
+            }
+            @synchronized (lines) { [lines addObject:line]; }
+            NSLog(@"[pgltest] net %@", line);
+            dispatch_group_leave(group);
+        }] resume];
+    };
+
+    check(@"google", @"https://www.google.com/generate_204");
+    check(@"pangle", @"https://api16-access-ttp-b.tiktokpangle.us/api/ad/union/sdk/register_status/");
+
+    dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+        sender.enabled = YES;
+        [weakSelf setStatus:[lines componentsJoinedByString:@"\n"]];
+    });
 }
 
 - (void)setStatus:(NSString *)text {
